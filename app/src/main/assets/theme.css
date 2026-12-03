@@ -1,0 +1,60 @@
+/* Colours taken from the GAT logo: indigo navy #2E2C75 and gold #D8C820 */
+:root{
+  --navy:#2e2c75; --navy-d:#1e1c55; --gold:#d8c820; --gold-d:#a99c10;
+  --tint:#eeedf7; --bg:#f6f6fb; --ink:#17163a; --muted:#5e5c85; --line:#dcdaee; --red:#b3261e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Roboto,Arial,sans-serif;font-size:15px}
+.wrap{padding:14px 14px 28px;max-width:520px;margin:0 auto}
+.hero{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px 16px;text-align:center;
+  border-bottom:4px solid var(--gold)}
+.hero img{width:170px;max-width:60%;display:block;margin:0 auto 8px}
+.hero h1{margin:4px 0 2px;font-size:20px;color:var(--navy)}
+.hero p{margin:0;color:var(--muted);font-size:13px;line-height:1.4}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:12px}
+.card h2{margin:0 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);
+  display:flex;align-items:center;gap:8px}
+.card h2 .n{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;
+  font-size:11px;align-items:center;justify-content:center;letter-spacing:0}
+label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=password],input[type=date]{width:100%;padding:12px;border:1.5px solid var(--line);
+  border-radius:11px;font-size:16px;background:#fff;color:var(--ink);outline:none}
+input:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(46,44,117,.15)}
+input.bad{border-color:var(--red)}
+#usn{text-transform:uppercase;letter-spacing:.04em}
+.hint{font-size:11.5px;color:var(--muted);margin-top:4px}
+.err{color:var(--red);font-size:12px;margin-top:8px;min-height:16px}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{position:relative;border:2px solid var(--line);border-radius:14px;padding:12px 10px 10px;background:#fff;
+  text-align:left;cursor:pointer;display:block;width:100%;font:inherit;color:inherit}
+.tile .ic{width:34px;height:34px;border-radius:10px;background:var(--tint);color:var(--navy);display:flex;
+  align-items:center;justify-content:center;font-size:18px;margin-bottom:8px}
+.tile b{display:block;font-size:14px;color:var(--navy)}
+.tile span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.3}
+.tile.on{border-color:var(--navy);background:var(--tint)}
+.tile.on .ic{background:var(--navy);color:var(--gold)}
+.tile.on::after{content:"\2713";position:absolute;top:8px;right:10px;width:20px;height:20px;border-radius:50%;
+  background:var(--gold);color:var(--navy);font-weight:bold;font-size:12px;display:flex;align-items:center;justify-content:center}
+
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .t b{display:block;font-size:14px}
+.row .t span{font-size:12px;color:var(--muted)}
+.sw{position:relative;width:46px;height:26px;flex:none}
+.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0}
+.sw i{position:absolute;inset:0;border-radius:13px;background:#c9c8dc;transition:.15s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked + i{background:var(--navy)}
+.sw input:checked + i::after{left:23px;background:var(--gold)}
+
+.btn{width:100%;border:0;border-radius:13px;padding:14px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:14px}
+.btn.gold{background:var(--gold);color:var(--navy)}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.line{background:#fff;color:var(--navy);border:2px solid var(--navy);padding:12px}
+.btn.danger{background:#fff;color:var(--red);border:2px solid #e7b9b5;padding:12px}
+.btn.small{font-size:14px;padding:11px;margin-top:8px}
+.chip{display:inline-block;background:var(--gold);color:var(--navy);font-size:11px;font-weight:bold;
+  padding:2px 9px;border-radius:10px;letter-spacing:0;text-transform:none}
+.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:16px}
+.hide{display:none!important}

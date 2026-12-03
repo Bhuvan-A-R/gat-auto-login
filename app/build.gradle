@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The release workflow passes -PversionCode=<run number> -PversionName=<x.y.z>
+def vCode = (project.findProperty('versionCode') ?: '1') as int
+def vName = (project.findProperty('versionName') ?: '1.0.0') as String
+
+android {
+    namespace 'com.bhuvan.gatlogin'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.bhuvan.gatlogin"
+        minSdk 29
+        targetSdk 34
+        versionCode vCode
+        versionName vName
+    }
+
+    signingConfigs {
+        release {
+            // Filled in by the GitHub workflow from repository secrets. Not needed for local debug builds.
+            if (System.getenv('KEYSTORE_PATH')) {
+                storeFile file(System.getenv('KEYSTORE_PATH'))
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}

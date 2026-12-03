@@ -1,0 +1,92 @@
+name: Release APK
+
+# Run it from GitHub: Actions > Release APK > Run workflow (type the new version number).
+# Or push a tag such as v1.0.1.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New version number, e.g. 1.0.1'
+        required: true
+      notes:
+        description: 'What changed (shown in the update pop-up)'
+        required: false
+        default: 'Improvements and fixes'
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the version
+        id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_NOTES: ${{ inputs.notes }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VER="$INPUT_VERSION"; NOTES="$INPUT_NOTES"
+          else
+            VER="$GITHUB_REF_NAME"; NOTES="New version"
+          fi
+          VER="${VER#v}"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "NOTES=$NOTES" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: >
+          gradle assembleRelease --no-daemon
+          -PversionCode=${{ github.run_number }}
+          -PversionName=${{ steps.v.outputs.version }}
+
+      - name: Prepare release files
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk gat-auto-login.apk
+          jq -n \
+            --argjson code "${{ github.run_number }}" \
+            --arg name "${{ steps.v.outputs.version }}" \
+            --arg url "https://github.com/${{ github.repository }}/releases/download/v${{ steps.v.outputs.version }}/gat-auto-login.apk" \
+            --arg notes "$NOTES" \
+            --argjson released "$(date +%s)" \
+            '{versionCode:$code, versionName:$name, apkUrl:$url, notes:$notes, releasedAt:$released}' > version.json
+          cat version.json
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          name: GAT Auto Login v${{ steps.v.outputs.version }}
+          body: ${{ env.NOTES }}
+          make_latest: true
+          files: |
+            gat-auto-login.apk
+            version.json

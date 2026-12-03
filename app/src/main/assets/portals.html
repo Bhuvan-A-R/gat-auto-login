@@ -1,0 +1,40 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="theme.css">
+</head><body>
+<div class="wrap">
+  <div class="hero">
+    <img src="logo.png" alt="Global Academy of Technology">
+    <h1>Which website?</h1>
+    <p id="who">Tap one. You will be signed in automatically.</p>
+  </div>
+  <div class="card">
+    <div class="tiles" id="tiles"></div>
+  </div>
+  <button class="btn line small" id="edit">Edit my details</button>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var PORTALS = [
+    { key: 'student',  icon: '\uD83C\uDF93', name: 'Student Portal', sub: 'Attendance, marks, feedback' },
+    { key: 'parent',   icon: '\uD83D\uDC6A', name: 'Parent Portal',  sub: 'Attendance & CIE report' },
+    { key: 'oe',       icon: '\uD83D\uDCDA', name: 'OE Portal',      sub: 'Open elective' },
+    { key: 'eresults', icon: '\uD83D\uDCC4', name: 'E-Results',      sub: 'Semester results' }
+  ];
+  var B = window.AndroidPanel || { storageGet: function () { return '{}'; }, openPortal: function (k) { alert(k); }, showSettings: function () { } };
+  var st = {}; try { st = JSON.parse(B.storageGet() || '{}'); } catch (e) { }
+  if (st.usn) $('who').textContent = 'Signing in as ' + st.usn + '. Tap a website.';
+  PORTALS.forEach(function (p) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tile' + (p.key === st.lastPortal ? ' on' : '');
+    b.innerHTML = '<div class="ic">' + p.icon + '</div><b>' + p.name + '</b><span>' + p.sub + '</span>';
+    b.onclick = function () { B.openPortal(p.key); };
+    $('tiles').appendChild(b);
+  });
+  $('edit').onclick = function () { B.showSettings(); };
+})();
+</script>
+</body></html>

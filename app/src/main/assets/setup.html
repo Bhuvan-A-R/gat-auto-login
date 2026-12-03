@@ -1,0 +1,64 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="theme.css">
+</head><body>
+<div class="wrap">
+
+  <div class="hero">
+    <img src="logo.png" alt="Global Academy of Technology">
+    <h1 id="title">Welcome</h1>
+    <p id="sub">Tell the app who you are once. It will sign you in to the GAT portals automatically.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">1</span> Your details</h2>
+    <label class="f" for="usn">USN</label>
+    <input type="text" id="usn" placeholder="1GA23AI009" autocapitalize="characters" autocomplete="off" spellcheck="false">
+    <label class="f" for="dob">Date of birth</label>
+    <input type="date" id="dob">
+    <div class="hint">Used as the Parent, OE and E-Results login.</div>
+    <div id="pwdBox">
+      <label class="f" for="pwd">Student portal password <span style="color:#8a88ab">(only for the Student portal)</span></label>
+      <input type="password" id="pwd" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span> Which website?</h2>
+    <div class="tiles" id="tiles"></div>
+  </div>
+
+  <div class="card hide" id="prefs">
+    <h2>Preferences</h2>
+    <div class="row">
+      <div class="t"><b>Auto sign-in</b><span>Fill the login form and sign in for me</span></div>
+      <label class="sw"><input type="checkbox" id="auto"><i></i></label>
+    </div>
+    <div class="row">
+      <div class="t"><b>Ask me every time</b><span>Choose the website each time the app opens</span></div>
+      <label class="sw"><input type="checkbox" id="ask"><i></i></label>
+    </div>
+  </div>
+
+  <div class="err" id="err"></div>
+  <button class="btn gold" id="save">Save &amp; open</button>
+  <button class="btn line small hide" id="skip">Skip for now</button>
+
+  <div class="card hide" id="more">
+    <h2>Data</h2>
+    <div style="font-size:13px;color:var(--muted);line-height:1.45">
+      Your details are stored only on this phone, inside the app.
+    </div>
+    <button class="btn danger small" id="clear">Clear saved details &amp; sign out</button>
+  </div>
+
+  <div class="card hide" id="about">
+    <h2>About &amp; updates <span class="chip" id="ver">v?</span></h2>
+    <button class="btn line small" id="upd" style="margin-top:0">Check for updates</button>
+  </div>
+
+  <div class="foot">GAT Auto Login <span id="fver"></span></div>
+</div>
+<script src="setup.js"></script>
+</body></html>
