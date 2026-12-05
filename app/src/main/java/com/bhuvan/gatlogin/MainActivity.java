@@ -1,7 +1,9 @@
 package com.bhuvan.gatlogin;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -13,6 +15,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.text.SpannableString;
@@ -38,10 +42,12 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 
@@ -74,12 +80,15 @@ public class MainActivity extends Activity {
 
     private SharedPreferences prefs;
     private WebView web;
-    private WebView panel;
+    private WebView panel;          // overlay pages: settings, switcher, report
+    private WebView nativeView;     // the app's own Parent / Results screens
+    private WebView engine;         // hidden browser that reads the portals
+    private String nativePage;
     private ProgressBar progress;
     private boolean errorShown;
 
     // cached assets
-    private String shimJs, defaultsJs, parsersJs, contentJs;
+    private String shimJs, defaultsJs, parsersJs, contentJs, engineJs;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -108,7 +117,17 @@ public class MainActivity extends Activity {
         content.addView(progress, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
 
-        panel = buildPanel();
+        nativeView = buildLocalView();
+        nativeView.setVisibility(View.GONE);
+        content.addView(nativeView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        engine = buildEngine();
+        FrameLayout.LayoutParams ep = new FrameLayout.LayoutParams(2, 2);
+        engine.setAlpha(0f);
+        content.addView(engine, ep);
+
+        panel = buildLocalView();
         panel.setVisibility(View.GONE);
         content.addView(panel, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -124,7 +143,7 @@ public class MainActivity extends Activity {
         } else if (store().optBoolean("askEveryTime", false)) {
             showPanel("portals.html");                // user wants to pick the website every time
         } else {
-            web.loadUrl(portalUrl(lastPortal()));
+            showPortal(lastPortal());
         }
         Updater.check(this, false);
     }
@@ -254,23 +273,45 @@ public class MainActivity extends Activity {
         return panel.getVisibility() == View.VISIBLE;
     }
 
+    private boolean nativeOpen() {
+        return nativeView.getVisibility() == View.VISIBLE;
+    }
+
     private void goBack() {
         if (needSetup()) return;
-        if (panelOpen()) hidePanel();
-        else if (web.canGoBack()) web.goBack();
+        if (panelOpen()) {
+            hidePanel();
+        } else if (nativeOpen()) {
+            nativeBack(null);
+        } else if (web.canGoBack()) {
+            web.goBack();
+        }
+    }
+
+    // asks the Parent / Results screen to go back one step; runs "otherwise" when it is already at the top
+    private void nativeBack(final Runnable otherwise) {
+        nativeView.evaluateJavascript("(window.onBack?window.onBack():false)", v -> {
+            if (!"true".equals(v) && otherwise != null) otherwise.run();
+        });
     }
 
     private void goHome() {
         if (needSetup()) return;
         hidePanel();
-        web.loadUrl(portalUrl(lastPortal()));
+        showPortal(lastPortal());
+        if (nativeOpen()) nativeView.evaluateJavascript("window.onHome&&window.onHome()", null);
     }
 
     private void reloadPage() {
         if (needSetup()) return;
         hidePanel();
-        if (web.getUrl() == null) web.loadUrl(portalUrl(lastPortal()));
-        else web.reload();
+        if (nativeOpen()) {
+            nativeView.evaluateJavascript("window.onReload&&window.onReload()", null);
+        } else if (web.getUrl() == null) {
+            showPortal(lastPortal());
+        } else {
+            web.reload();
+        }
     }
 
     @Override
@@ -278,6 +319,8 @@ public class MainActivity extends Activity {
         if (panelOpen()) {
             if (isSetupDone()) hidePanel();
             else super.onBackPressed();           // first launch: back leaves the app
+        } else if (nativeOpen()) {
+            nativeBack(() -> MainActivity.super.onBackPressed());
         } else if (web.canGoBack()) {
             web.goBack();
         } else {
@@ -392,7 +435,8 @@ public class MainActivity extends Activity {
 
     /* ---------------- the app's own pages (setup, switcher, report) ---------------- */
 
-    private WebView buildPanel() {
+    // a WebView that only shows the app's own pages and can talk to the app through AndroidPanel
+    private WebView buildLocalView() {
         WebView p = new WebView(this);
         p.setBackgroundColor(0xFFF6F6FB);
         WebSettings s = p.getSettings();
@@ -408,6 +452,61 @@ public class MainActivity extends Activity {
             }
         });
         return p;
+    }
+
+    // the hidden browser: it logs in, reads the portal pages and sends data to the app screens. Never shown.
+    private WebView buildEngine() {
+        WebView w = new WebView(this);
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        cm.setAcceptThirdPartyCookies(w, true);
+        w.addJavascriptInterface(new EngineBridge(), "AndroidEngine");
+        w.setWebChromeClient(new WebChromeClient());
+        w.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                return !("https".equals(u.getScheme()) && isContineo(u.getHost()));
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (url != null && isInjectHost(Uri.parse(url).getHost())) injectEngine(Uri.parse(url).getHost());
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    forwardToNative("{\"type\":\"engineError\",\"message\":\"Could not reach the website. Check your internet connection.\"}");
+                }
+            }
+        });
+        return w;
+    }
+
+    // Parent and E-Results open the app's own screens. Student and OE open the website.
+    private void showPortal(String key) {
+        if ("parent".equals(key) || "eresults".equals(key)) {
+            String page = "parent".equals(key) ? "parent.html" : "results.html";
+            if (!page.equals(nativePage)) {
+                nativePage = page;
+                nativeView.loadUrl(ASSET_BASE + page);
+            }
+            nativeView.setVisibility(View.VISIBLE);
+        } else {
+            nativeView.setVisibility(View.GONE);
+            web.loadUrl(portalUrl(key));
+        }
+    }
+
+    private void forwardToNative(String json) {
+        if (nativeView == null) return;
+        nativeView.evaluateJavascript(
+                "window.onNative&&window.onNative(JSON.parse(" + JSONObject.quote(json) + "))", null);
     }
 
     private void showPanel(String page) {
@@ -506,6 +605,98 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void injectEngine(String host) {
+        try {
+            if (shimJs == null) {
+                shimJs = readText("page-shim.js");
+                defaultsJs = readText("defaults.js");
+                parsersJs = readText("parsers.js");
+                contentJs = readText("content.js");
+            }
+            if (engineJs == null) engineJs = readText("engine.js");
+            JSONObject o = new JSONObject(pageStoreJson(host));
+            o.put("autoParent", true);                 // the Parent screen always needs to sign in
+            String shim = shimJs.replace("__VER__", Updater.versionName(this))
+                    .replace("__STORE__", o.toString());
+            String js = "(function(){if(window.__gatLoaded)return;window.__gatLoaded=true;window.__gatEngine=true;\n"
+                    + shim + "\n" + defaultsJs + "\n" + parsersJs + "\n" + contentJs + "\n" + engineJs + "\n})();";
+            engine.evaluateJavascript(js, null);
+        } catch (Exception e) {
+            forwardToNative("{\"type\":\"engineError\",\"message\":\"Could not start: " + e.getMessage() + "\"}");
+        }
+    }
+
+    /* ---------------- saving files to Downloads ---------------- */
+
+    private void saveToDownloads(final String name, final String mime, final byte[] bytes) {
+        try {
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.Downloads.DISPLAY_NAME, name);
+            cv.put(MediaStore.Downloads.MIME_TYPE, mime);
+            cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            final Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+            if (uri == null) throw new Exception("could not create the file");
+            try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                out.write(bytes);
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle("Saved to Downloads")
+                    .setMessage(name)
+                    .setPositiveButton("Open", (d, w) -> {
+                        try {
+                            Intent i = new Intent(Intent.ACTION_VIEW);
+                            i.setDataAndType(uri, mime);
+                            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(i);
+                        } catch (Exception e) {
+                            Toast.makeText(this, "No app found to open this file.", Toast.LENGTH_LONG).show();
+                        }
+                    })
+                    .setNegativeButton("Close", null)
+                    .show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not save the file: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /* ---------------- bridge for the hidden browser ---------------- */
+
+    private class EngineBridge {
+        @JavascriptInterface
+        public void post(final String json) {
+            if (json == null || json.length() > 3000000) return;
+            runOnUiThread(() -> {
+                try {
+                    JSONObject o = new JSONObject(json);
+                    if (o.has("report")) {                       // keeps the Progress report page up to date
+                        mergeStore(new JSONObject().put("reportData", o.get("report")), null);
+                        o.remove("report");
+                    }
+                    forwardToNative(o.toString());
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void saveFile(final String name, final String mime, final String b64) {
+            try {
+                if (b64 == null || b64.length() > 20000000) return;
+                final byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                final boolean pdf = bytes.length > 4 && bytes[0] == '%' && bytes[1] == 'P' && bytes[2] == 'D' && bytes[3] == 'F';
+                final String safe = (name == null ? "file.pdf" : name.replaceAll("[^A-Za-z0-9._-]", "_"));
+                runOnUiThread(() -> {
+                    if (!pdf) {
+                        Toast.makeText(MainActivity.this, "The website did not return a PDF.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    saveToDownloads(safe, "application/pdf", bytes);
+                });
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     /* ---------------- bridge for the websites (3 small methods) ---------------- */
 
     private class PageBridge {
@@ -555,15 +746,67 @@ public class MainActivity extends Activity {
             }
             runOnUiThread(() -> {
                 hidePanel();
+                showPortal(key);
+            });
+        }
+
+        @JavascriptInterface
+        public void openSite(final String key) {                // fallback: show the real website
+            runOnUiThread(() -> {
+                hidePanel();
+                nativeView.setVisibility(View.GONE);
                 web.loadUrl(portalUrl(key));
             });
+        }
+
+        @JavascriptInterface
+        public void engineStart(final String kind) {
+            runOnUiThread(() -> {
+                engine.stopLoading();
+                engine.loadUrl("parent".equals(kind) ? PORTALS[1][1] : PORTALS[3][1]);
+            });
+        }
+
+        @JavascriptInterface
+        public void engineCall(final String fn, final String argsJson) {
+            try {
+                if (!fn.matches("erCaptcha|erSubmit|erView|erOfficial|prRun")) return;
+                final String args = new JSONArray(argsJson).toString();
+                runOnUiThread(() -> engine.evaluateJavascript(
+                        "window.__gat&&window.__gat." + fn + ".apply(null," + args + ")", null));
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public void makePdf(final String json) {
+            new Thread(() -> {
+                try {
+                    JSONObject d = new JSONObject(json);
+                    final byte[] pdf = GradeCardPdf.build(MainActivity.this, d);
+                    String usn = d.optJSONObject("student") != null ? d.getJSONObject("student").optString("usn", "") : "";
+                    String sem = d.optJSONObject("student") != null ? d.getJSONObject("student").optString("semester", "") : "";
+                    final String name = ((usn.isEmpty() ? "Result" : usn) + "_Provisional_Grade_Card"
+                            + (sem.isEmpty() ? "" : "_Sem" + sem) + ".pdf").replaceAll("[^A-Za-z0-9._-]", "_");
+                    runOnUiThread(() -> saveToDownloads(name, "application/pdf", pdf));
+                } catch (final Exception e) {
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                            "Could not create the PDF: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void openReport() {
+            runOnUiThread(() -> showPanel("report.html"));
         }
 
         @JavascriptInterface
         public void saveAndReload() {
             runOnUiThread(() -> {
                 hidePanel();
-                if (web.getUrl() == null) web.loadUrl(portalUrl(lastPortal()));
+                if (nativeOpen()) nativeView.evaluateJavascript("window.onReload&&window.onReload()", null);
+                else if (web.getUrl() == null) showPortal(lastPortal());
                 else web.reload();
             });
         }
@@ -586,6 +829,10 @@ public class MainActivity extends Activity {
                 web.clearCache(true);
                 web.clearHistory();
                 web.loadUrl("about:blank");
+                engine.loadUrl("about:blank");
+                nativePage = null;
+                nativeView.loadUrl("about:blank");
+                nativeView.setVisibility(View.GONE);
                 showPanel("setup.html?first=1");
             });
         }

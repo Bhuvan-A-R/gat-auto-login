@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="theme.css">
+</head><body>
+<div class="wrap">
+
+  <div id="vLoading" class="card center">
+    <div class="spin" id="spin"></div>
+    <div class="msg" id="loadMsg">Signing in to the Parent portal…</div>
+    <div class="pbar hide" id="pbar"><i id="pfill"></i></div>
+    <div id="loadErr" class="hide">
+      <div class="err" id="loadErrMsg"></div>
+      <button class="btn gold small" id="retry">Try again</button>
+      <button class="btn line small" id="edit">Edit my details</button>
+      <button class="link" id="openSite">Open the website instead</button>
+    </div>
+  </div>
+
+  <div id="vDash" class="hide">
+    <div class="banner hide" id="refreshing">Refreshing from the portal…</div>
+    <div class="card" style="margin-top:0"><div class="who"><div class="av" id="av"></div>
+      <div><b id="name"></b><span id="usn"></span><span id="cls"></span></div></div>
+      <div style="margin-top:10px"><span class="tag" id="upd"></span></div></div>
+
+    <div class="tiles4" id="stats"></div>
+    <div id="courses"></div>
+
+    <button class="btn gold" id="report">Progress report</button>
+    <button class="btn line small" id="refresh">Refresh</button>
+  </div>
+</div>
+<script src="parent.js"></script>
+</body></html>

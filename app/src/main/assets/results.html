@@ -1,0 +1,57 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="theme.css">
+</head><body>
+<div class="wrap">
+
+  <div id="vLoading" class="card center">
+    <div class="spin"></div>
+    <div class="msg" id="loadMsg">Connecting to GAT results…</div>
+    <div id="loadErr" class="hide">
+      <div class="err" id="loadErrMsg"></div>
+      <button class="btn gold small" id="retry">Try again</button>
+      <button class="link" id="openSite">Open the website instead</button>
+    </div>
+  </div>
+
+  <div id="vForm" class="hide">
+    <div class="hero">
+      <img src="logo.png" alt="">
+      <h1>Semester Results</h1>
+      <p>Enter the security code shown below to see your results.</p>
+    </div>
+    <div class="card">
+      <label class="f" for="usn">Student Registration No (SRN / USN)</label>
+      <input type="text" id="usn" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <label class="f" for="code">Security code</label>
+      <div class="cap">
+        <img id="cap" alt="captcha">
+        <button type="button" id="recap" title="New code">&#8635;</button>
+      </div>
+      <input type="text" id="code" placeholder="Type the code you see" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:10px">
+      <div class="err" id="formErr"></div>
+      <button class="btn gold" id="go" style="margin-top:6px">Get result</button>
+    </div>
+  </div>
+
+  <div id="vList" class="hide">
+    <div class="card"><div class="who"><div class="av" id="lAv"></div><div><b id="lName"></b><span id="lUsn"></span><span id="lProg"></span></div></div></div>
+    <div class="card"><h2>Please select exam</h2><div id="exams"></div></div>
+    <div class="err" id="listErr"></div>
+    <button class="btn line small" id="again1">Search again</button>
+  </div>
+
+  <div id="vDetail" class="hide">
+    <div class="card"><div class="who"><div class="av" id="dAv"></div><div><b id="dName"></b><span id="dUsn"></span><span id="dProg"></span></div></div>
+      <div style="margin-top:10px"><span class="tag" id="dTitle"></span></div></div>
+    <div class="tiles4" id="tiles"></div>
+    <div id="courses"></div>
+    <div class="err" id="detErr"></div>
+    <button class="btn gold" id="pdf">Download marksheet (PDF)</button>
+    <button class="btn line small hide" id="official">Download official copy</button>
+    <button class="btn line small" id="back">Back to exams</button>
+  </div>
+</div>
+<script src="results.js"></script>
+</body></html>

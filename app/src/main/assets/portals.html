@@ -19,9 +19,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var PORTALS = [
     { key: 'student',  icon: '\uD83C\uDF93', name: 'Student Portal', sub: 'Attendance, marks, feedback' },
-    { key: 'parent',   icon: '\uD83D\uDC6A', name: 'Parent Portal',  sub: 'Attendance & CIE report' },
+    { key: 'parent',   icon: '\uD83D\uDC6A', name: 'Parent Portal',  sub: 'Attendance, CIE, fees' },
     { key: 'oe',       icon: '\uD83D\uDCDA', name: 'OE Portal',      sub: 'Open elective' },
-    { key: 'eresults', icon: '\uD83D\uDCC4', name: 'E-Results',      sub: 'Semester results' }
+    { key: 'eresults', icon: '\uD83D\uDCC4', name: 'E-Results',      sub: 'Results and marksheet' }
   ];
   var B = window.AndroidPanel || { storageGet: function () { return '{}'; }, openPortal: function (k) { alert(k); }, showSettings: function () { } };
   var st = {}; try { st = JSON.parse(B.storageGet() || '{}'); } catch (e) { }

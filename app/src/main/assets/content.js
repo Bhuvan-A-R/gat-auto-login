@@ -151,7 +151,7 @@
 
   // returns true if this page is a login page
   function tryLogin() {
-    if (location.hostname === ER_HOST) return loginEresults();
+    if (location.hostname === ER_HOST) return window.__gatEngine ? false : loginEresults();
     const user = document.getElementById("myInput");
     const pass = document.getElementById("mypass");
     if (user && pass) { loginStudent(user, pass); return true; }
@@ -393,7 +393,7 @@
 
   const host = location.hostname;
   waitForLogin(found => {
-    if (found) return;
+    if (found || window.__gatEngine) return;
     if (host === "global.contineo.in") {
       feedbackInit();
       new MutationObserver(feedbackInit).observe(document.documentElement, { childList: true, subtree: true });

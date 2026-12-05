@@ -5,9 +5,9 @@
   // Same list as MainActivity.PORTALS
   var PORTALS = [
     { key: 'student',  icon: '\uD83C\uDF93', name: 'Student Portal', sub: 'Attendance, marks, feedback' },
-    { key: 'parent',   icon: '\uD83D\uDC6A', name: 'Parent Portal',  sub: 'Attendance & CIE report' },
+    { key: 'parent',   icon: '\uD83D\uDC6A', name: 'Parent Portal',  sub: 'Attendance, CIE, fees' },
     { key: 'oe',       icon: '\uD83D\uDCDA', name: 'OE Portal',      sub: 'Open elective' },
-    { key: 'eresults', icon: '\uD83D\uDCC4', name: 'E-Results',      sub: 'Semester results' }
+    { key: 'eresults', icon: '\uD83D\uDCC4', name: 'E-Results',      sub: 'Results and marksheet' }
   ];
 
   // Outside the app (for a quick look in a browser) there is no bridge, so use a stand-in.
