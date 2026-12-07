@@ -57,7 +57,13 @@ public class CheckJob extends JobService {
         params = p;
         done = false;
         main = new Handler(Looper.getMainLooper());
-        new Thread(this::lightChecks).start();
+        new Thread(() -> {
+            try {
+                lightChecks();
+            } catch (Throwable t) {
+                finishJob();
+            }
+        }).start();
         return true;
     }
 
@@ -81,7 +87,13 @@ public class CheckJob extends JobService {
             if (st.optBoolean("notifyUpdate", true)) checkUpdate(c);
         } catch (Exception ignored) {
         }
-        if (parentDue(c, st)) main.post(this::startParentCheck);
+        if (parentDue(c, st)) main.post(() -> {
+            try {
+                startParentCheck();
+            } catch (Throwable t) {
+                finishJob();
+            }
+        });
         else finishJob();
     }
 

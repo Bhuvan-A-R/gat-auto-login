@@ -150,9 +150,13 @@ public class MainActivity extends Activity {
         }
         Updater.check(this, false);
         if (isSetupDone()) {
-            CheckJob.schedule(this);
-            maybeAskNotifPermission(false);
+            try {
+                CheckJob.schedule(this);
+                maybeAskNotifPermission(false);
+            } catch (Throwable ignored) {
+            }
         }
+        showCrashIfAny();
     }
 
     private int dp(int v) {
@@ -332,6 +336,33 @@ public class MainActivity extends Activity {
             web.goBack();
         } else {
             super.onBackPressed();
+        }
+    }
+
+    // if the app crashed last time, show the error so it can be copied and sent
+    private void showCrashIfAny() {
+        final String log = prefs.getString("crashLog", null);
+        if (log == null) return;
+        prefs.edit().remove("crashLog").apply();
+        try {
+            android.widget.ScrollView sv = new android.widget.ScrollView(this);
+            TextView tv = new TextView(this);
+            tv.setText(log);
+            tv.setTextSize(11);
+            tv.setTextIsSelectable(true);
+            tv.setPadding(dp(16), dp(8), dp(16), dp(8));
+            sv.addView(tv);
+            new AlertDialog.Builder(this)
+                    .setTitle("The app closed unexpectedly last time")
+                    .setView(sv)
+                    .setPositiveButton("Copy", (d, w) -> {
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", log));
+                        Toast.makeText(this, "Copied. Paste it in the chat.", Toast.LENGTH_LONG).show();
+                    })
+                    .setNegativeButton("Close", null)
+                    .show();
+        } catch (Throwable ignored) {
         }
     }
 
