@@ -41,6 +41,36 @@
     </div>
   </div>
 
+  <div class="card hide" id="notif">
+    <h2>Notifications</h2>
+    <div class="row">
+      <div class="t"><b>New results published</b><span id="watchSum">Choose which results to watch</span></div>
+      <label class="sw"><input type="checkbox" id="nResults"><i></i></label>
+    </div>
+    <button class="btn line small" id="pickWatch" style="margin-top:2px">Choose results to watch</button>
+    <div id="watchBox" class="hide" style="margin-top:8px">
+      <div class="hint" id="watchHint">Loading the list…</div>
+      <div id="watchList" style="max-height:260px;overflow:auto;margin-top:6px"></div>
+    </div>
+    <div class="row">
+      <div class="t"><b>Attendance below 80%</b><span>When a course drops under 80%</span></div>
+      <label class="sw"><input type="checkbox" id="nAtt"><i></i></label>
+    </div>
+    <div class="row">
+      <div class="t"><b>New CIE marks</b><span>When marks are added or changed</span></div>
+      <label class="sw"><input type="checkbox" id="nCie"><i></i></label>
+    </div>
+    <div class="row">
+      <div class="t"><b>App updates</b><span>When a new version is released</span></div>
+      <label class="sw"><input type="checkbox" id="nUpd"><i></i></label>
+    </div>
+    <div class="row">
+      <div class="t"><b>Check in the background</b><span>Parent portal checks every ~2 hours, even when the app is closed. Android may delay this to save battery.</span></div>
+      <label class="sw"><input type="checkbox" id="nBg"><i></i></label>
+    </div>
+    <button class="btn line small" id="testNotif">Send a test notification</button>
+  </div>
+
   <div class="err" id="err"></div>
   <button class="btn gold" id="save">Save &amp; open</button>
   <button class="btn line small hide" id="skip">Skip for now</button>

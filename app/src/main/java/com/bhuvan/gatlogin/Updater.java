@@ -62,6 +62,11 @@ final class Updater {
         }
     }
 
+    /** The newest release's version.json (used by the background check). */
+    static JSONObject fetchLatest() throws Exception {
+        return new JSONObject(httpText("https://github.com/" + REPO + "/releases/latest/download/version.json"));
+    }
+
     static void check(final Activity act, final boolean manual) {
         if (REPO.startsWith("YOUR_")) {
             if (manual) toast(act, "Updates are not set up yet (set REPO in Updater.java).");

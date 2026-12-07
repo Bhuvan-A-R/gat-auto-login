@@ -18,17 +18,23 @@
   </div>
 
   <div id="vDash" class="hide">
-    <div class="banner hide" id="refreshing">Refreshing from the portal…</div>
+    <div class="banner hide" id="refreshing" style="margin-top:0;margin-bottom:12px">Refreshing from the portal…</div>
     <div class="card" style="margin-top:0"><div class="who"><div class="av" id="av"></div>
       <div><b id="name"></b><span id="usn"></span><span id="cls"></span></div></div>
       <div style="margin-top:10px"><span class="tag" id="upd"></span></div></div>
 
     <div class="tiles4" id="stats"></div>
-    <div id="courses"></div>
+    <div class="fees" id="fees"></div>
 
+    <div class="chart"><h3>CIE</h3><div id="cieChart"></div></div>
+    <div class="chart"><h3>Attendance <span class="badge" id="attBadge"></span></h3><div id="attChart"></div></div>
+
+    <div id="courses"></div>
     <button class="btn gold" id="report">Progress report</button>
     <button class="btn line small" id="refresh">Refresh</button>
   </div>
+
+  <div id="vCourse" class="hide"></div>
 </div>
 <script src="parent.js"></script>
 </body></html>

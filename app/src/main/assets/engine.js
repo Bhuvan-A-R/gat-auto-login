@@ -258,6 +258,49 @@
     };
   }
 
+  // every Present / Absent row of the attendance page: [{d:"20-07-2026", t:"08:30 TO 09:30"}]
+  function parseClasses(doc) {
+    var present = [], absent = [];
+    doc.querySelectorAll("tr").forEach(function (tr) {
+      var c = Array.prototype.slice.call(tr.children).map(T);
+      if (c.length < 3) return;
+      var di = c.findIndex(function (x) { return /^\d{1,2}[-\/.]\d{1,2}[-\/.]\d{4}$/.test(x); });
+      if (di < 0) return;
+      var st = c[c.length - 1], item = { d: c[di], t: c[di + 1] || "" };
+      if (/^present$/i.test(st)) present.push(item);
+      else if (/^absent$/i.test(st)) absent.push(item);
+    });
+    return { present: present, absent: absent };
+  }
+
+  // the student's photo on the dashboard, as a data: URL (or "" if there is none)
+  function findPhoto(doc) {
+    var w = doc.createTreeWalker(doc.body, 4), n, el = null;
+    while ((n = w.nextNode())) { if (USN_RE.test(n.nodeValue.trim())) { el = n.parentElement; break; } }
+    var bad = /logo|icon|power|banner|flag|favicon|sprite|\.svg|loader|spacer|blank/i;
+    function ok(i) { var s = i.getAttribute("src") || ""; return s && !bad.test(s); }
+    for (var up = 0; el && up < 7; up++, el = el.parentElement) {
+      var imgs = Array.prototype.slice.call(el.querySelectorAll("img")).filter(ok);
+      if (imgs.length) return imgs[0].getAttribute("src");
+    }
+    var any = Array.prototype.slice.call(doc.querySelectorAll("img")).filter(function (i) {
+      return ok(i) && /photo|student|profile|pic|user|avatar/i.test(i.getAttribute("src"));
+    });
+    return any.length ? any[0].getAttribute("src") : null;
+  }
+  async function fetchPhoto(doc) {
+    try {
+      var src = findPhoto(doc);
+      if (!src) return "";
+      if (/^data:image/i.test(src)) return src.length < 600000 ? src : "";
+      var r = await fetch(new URL(src, location.href).href, { credentials: "include" });
+      if (!r.ok) return "";
+      var b = await r.blob();
+      if (!/^image\//.test(b.type) || b.size > 600000) return "";
+      return await toDataUrl(b);
+    } catch (e) { return ""; }
+  }
+
   var running = false;
   async function prRun() {
     if (running) return;
@@ -276,6 +319,7 @@
       var total = courses.length * 2, done = 0;
       var tick = function () { send({ type: "prProgress", done: ++done, total: total }); };
       send({ type: "prProgress", done: 0, total: total });
+      var photoP = fetchPhoto(doc);
 
       var result = await Promise.all(courses.map(async function (c) {
         var out = { code: c.code, name: c.name, faculty: [], att: null, cie: null, errors: [] };
@@ -283,7 +327,7 @@
         await Promise.all([
           c.attUrl ? getText(c.attUrl).then(function (h) {
             var a = cxParseAttendance(parseHtml(h)); addFac(a.faculty);
-            if (a.found) out.att = a; else out.errors.push("attendance-empty");
+            if (a.found) { a.classes = parseClasses(parseHtml(h)); out.att = a; } else out.errors.push("attendance-empty");
           }).catch(function () { out.errors.push("attendance-fetch"); }).then(tick) : (out.errors.push("attendance-empty"), tick()),
           c.cieUrl ? getText(c.cieUrl).then(function (h) {
             var q = cxParseCIE(parseHtml(h)); addFac(q.faculty);
@@ -292,9 +336,16 @@
         ]);
         return out;
       }));
+      profile.photo = await photoP;
       var gen = new Date().toISOString();
+      // the printable report does not need the long class lists
+      var slim = result.map(function (c) {
+        var a = c.att ? Object.assign({}, c.att) : null;
+        if (a) delete a.classes;
+        return { code: c.code, name: c.name, faculty: c.faculty, att: a, cie: c.cie, errors: c.errors };
+      });
       send({ type: "prData", data: { profile: profile, courses: result, generated: gen },
-             report: { generated: gen, usn: profile.usn, courses: result } });
+             report: { generated: gen, usn: profile.usn, courses: slim } });
     } catch (e) {
       fail("prError", e);
     } finally { running = false; }

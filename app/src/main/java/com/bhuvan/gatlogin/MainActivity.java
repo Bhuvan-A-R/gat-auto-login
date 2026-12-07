@@ -78,6 +78,8 @@ public class MainActivity extends Activity {
     // values the websites are allowed to save back (nothing that holds your login)
     private static final String[] PAGE_WRITABLE = {"feedbackChoice", "reportData"};
 
+    static volatile boolean foreground;     // the background check skips the Parent portal while the app is open
+
     private SharedPreferences prefs;
     private WebView web;
     private WebView panel;          // overlay pages: settings, switcher, report
@@ -88,7 +90,7 @@ public class MainActivity extends Activity {
     private boolean errorShown;
 
     // cached assets
-    private String shimJs, defaultsJs, parsersJs, contentJs, engineJs;
+    private String shimJs, defaultsJs, parsersJs, contentJs;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -140,12 +142,17 @@ public class MainActivity extends Activity {
 
         if (!isSetupDone()) {
             showPanel("setup.html?first=1");          // first launch: ask USN, date of birth, website
-        } else if (store().optBoolean("askEveryTime", false)) {
+        } else if (store().optBoolean("askEveryTime", false) && portalFromIntent(getIntent()).isEmpty()) {
             showPanel("portals.html");                // user wants to pick the website every time
         } else {
-            showPortal(lastPortal());
+            String fromNote = portalFromIntent(getIntent());
+            showPortal(fromNote.isEmpty() ? lastPortal() : fromNote);
         }
         Updater.check(this, false);
+        if (isSetupDone()) {
+            CheckJob.schedule(this);
+            maybeAskNotifPermission(false);
+        }
     }
 
     private int dp(int v) {
@@ -328,9 +335,44 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String portalFromIntent(Intent i) {
+        String p = i == null ? null : i.getStringExtra("portal");
+        return p == null ? "" : p;
+    }
+
+    // tapping a notification while the app is already open
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String p = portalFromIntent(intent);
+        if (!p.isEmpty() && isSetupDone()) {
+            hidePanel();
+            showPortal(p);
+            if ("parent".equals(p)) nativeView.evaluateJavascript("window.onReload&&window.onReload()", null);
+        }
+    }
+
+    // Android 13+ asks before showing notifications
+    private void maybeAskNotifPermission(boolean force) {
+        if (Notifier.allowed(this)) return;
+        if (!force && prefs.getBoolean("askedNotif", false)) return;
+        prefs.edit().putBoolean("askedNotif", true).apply();
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 31);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        foreground = true;
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
+        foreground = false;
         CookieManager.getInstance().flush();
     }
 
@@ -607,20 +649,7 @@ public class MainActivity extends Activity {
 
     private void injectEngine(String host) {
         try {
-            if (shimJs == null) {
-                shimJs = readText("page-shim.js");
-                defaultsJs = readText("defaults.js");
-                parsersJs = readText("parsers.js");
-                contentJs = readText("content.js");
-            }
-            if (engineJs == null) engineJs = readText("engine.js");
-            JSONObject o = new JSONObject(pageStoreJson(host));
-            o.put("autoParent", true);                 // the Parent screen always needs to sign in
-            String shim = shimJs.replace("__VER__", Updater.versionName(this))
-                    .replace("__STORE__", o.toString());
-            String js = "(function(){if(window.__gatLoaded)return;window.__gatLoaded=true;window.__gatEngine=true;\n"
-                    + shim + "\n" + defaultsJs + "\n" + parsersJs + "\n" + contentJs + "\n" + engineJs + "\n})();";
-            engine.evaluateJavascript(js, null);
+            engine.evaluateJavascript(EngineScripts.bundle(this, host), null);
         } catch (Exception e) {
             forwardToNative("{\"type\":\"engineError\",\"message\":\"Could not start: " + e.getMessage() + "\"}");
         }
@@ -668,6 +697,10 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 try {
                     JSONObject o = new JSONObject(json);
+                    if ("prData".equals(o.optString("type")) && o.optJSONObject("data") != null) {
+                        prefs.edit().remove("bgLoginFailed").putLong("lastParentCheck", System.currentTimeMillis()).apply();
+                        ParentWatch.process(MainActivity.this, o.getJSONObject("data"));
+                    }
                     if (o.has("report")) {                       // keeps the Progress report page up to date
                         mergeStore(new JSONObject().put("reportData", o.get("report")), null);
                         o.remove("report");
@@ -733,9 +766,43 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void storageSet(String json) {
             try {
-                mergeStore(new JSONObject(json), null);
+                JSONObject o = new JSONObject(json);
+                mergeStore(o, null);
+                if (o.has("usn") || o.has("dob")) prefs.edit().remove("bgLoginFailed").apply();   // new details: allow sign-in again
+                if (o.has("setupDone") || o.has("notifyResults") || o.has("notifyAttendance")
+                        || o.has("notifyCie") || o.has("notifyUpdate")) {
+                    runOnUiThread(() -> CheckJob.schedule(MainActivity.this));
+                }
             } catch (Exception ignored) {
             }
+        }
+
+        @JavascriptInterface
+        public void testNotification() {
+            runOnUiThread(() -> {
+                if (!Notifier.allowed(MainActivity.this)) {
+                    maybeAskNotifPermission(true);
+                    Toast.makeText(MainActivity.this, "Allow notifications, then tap the test button again.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Notifier.post(MainActivity.this, Notifier.CH_UPD, 4999, "GAT Auto Login",
+                        "Notifications are working.", "");
+            });
+        }
+
+        @JavascriptInterface
+        public void fetchPrograms() {
+            new Thread(() -> {
+                String js;
+                try {
+                    JSONArray a = new JSONArray(ResultsWatch.programs());
+                    js = "window.onPrograms&&window.onPrograms(JSON.parse(" + JSONObject.quote(a.toString()) + "))";
+                } catch (Exception e) {
+                    js = "window.onPrograms&&window.onPrograms(null)";
+                }
+                final String run = js;
+                runOnUiThread(() -> panel.evaluateJavascript(run, null));
+            }).start();
         }
 
         @JavascriptInterface
@@ -747,6 +814,10 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 hidePanel();
                 showPortal(key);
+                if (isSetupDone()) {
+                    CheckJob.schedule(MainActivity.this);
+                    maybeAskNotifPermission(false);
+                }
             });
         }
 

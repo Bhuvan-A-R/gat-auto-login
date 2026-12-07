@@ -48,6 +48,17 @@
   $('pwd').value = st.studentPwd || '';
   $('auto').checked = st.autoStudent !== false;
   $('ask').checked = !!st.askEveryTime;
+  $('nResults').checked = st.notifyResults !== false;
+  $('nAtt').checked = st.notifyAttendance !== false;
+  $('nCie').checked = st.notifyCie !== false;
+  $('nUpd').checked = st.notifyUpdate !== false;
+  $('nBg').checked = st.notifyBackground !== false;
+  var watch = Array.isArray(st.watchResults) ? st.watchResults.slice() : [];
+  function watchSummary() {
+    $('watchSum').textContent = watch.length ? 'Watching ' + watch.length + ' (' + watch[0] + (watch.length > 1 ? ' + more' : '') + ')'
+      : 'Choose which results to watch';
+  }
+  watchSummary();
   $('dob').max = new Date().toISOString().slice(0, 10);
   $('dob').min = '1980-01-01';
 
@@ -56,7 +67,7 @@
   } else {
     $('title').textContent = 'Settings';
     $('sub').textContent = 'Change your details, default website and preferences.';
-    ['prefs', 'more', 'about'].forEach(function (id) { $(id).classList.remove('hide'); });
+    ['prefs', 'notif', 'more', 'about'].forEach(function (id) { $(id).classList.remove('hide'); });
     var v = B.appVersion();
     $('ver').textContent = v; $('fver').textContent = v;
   }
@@ -88,7 +99,9 @@
       autoStudent: auto, autoParent: auto, autoEresults: auto,
       askEveryTime: FIRST ? false : $('ask').checked,
       lastPortal: selected,
-      setupDone: true
+      setupDone: true,
+      notifyResults: $('nResults').checked, notifyAttendance: $('nAtt').checked, notifyCie: $('nCie').checked,
+      notifyUpdate: $('nUpd').checked, notifyBackground: $('nBg').checked, watchResults: watch
     }));
     if (FIRST || selected !== st.lastPortal) B.openPortal(selected); else B.saveAndReload();
   };
@@ -98,4 +111,33 @@
     if (confirm('Clear your saved USN, date of birth and password, and sign out of the websites?')) B.clearAll();
   };
   $('upd').onclick = function () { B.checkUpdate(); };
+
+  $('testNotif').onclick = function () { B.testNotification(); };
+  $('pickWatch').onclick = function () {
+    $('watchBox').classList.remove('hide'); $('watchHint').textContent = 'Loading the list…'; $('watchList').innerHTML = '';
+    B.fetchPrograms();
+  };
+  window.onPrograms = function (list) {
+    if (!list || !list.length) { $('watchHint').textContent = 'Could not load the list. Check your internet and try again.'; return; }
+    $('watchHint').textContent = 'Tick your branch and semester. You will be notified when a new result appears for it.';
+    var seen = {};
+    list.forEach(function (n) { seen[n] = 1; });
+    watch.forEach(function (n) { if (!seen[n]) list.push(n); });      // keep earlier choices even if not listed now
+    $('watchList').innerHTML = '';
+    list.forEach(function (n) {
+      var row = document.createElement('label');
+      row.className = 'row'; row.style.cursor = 'pointer';
+      var on = watch.indexOf(n) >= 0;
+      row.innerHTML = '<div class="t"><b style="font-size:13px"></b></div><label class="sw"><input type="checkbox"><i></i></label>';
+      row.querySelector('b').textContent = n;
+      var cb = row.querySelector('input'); cb.checked = on;
+      cb.onchange = function () {
+        var i = watch.indexOf(n);
+        if (cb.checked && i < 0) watch.push(n);
+        if (!cb.checked && i >= 0) watch.splice(i, 1);
+        watchSummary();
+      };
+      $('watchList').appendChild(row);
+    });
+  };
 })();

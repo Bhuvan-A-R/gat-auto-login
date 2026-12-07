@@ -109,3 +109,43 @@ input.bad{border-color:var(--red)}
 .tag{display:inline-block;font-size:11.5px;border-radius:9px;padding:3px 9px;background:var(--tint);color:var(--navy);font-weight:bold}
 .banner{background:var(--tint);color:var(--navy);border-radius:10px;padding:8px 12px;font-size:12.5px;margin-top:12px;text-align:center}
 .link{background:none;border:0;color:var(--navy);text-decoration:underline;font-size:13px;margin-top:10px;padding:6px}
+
+/* ---- parent dashboard v2 ---- */
+.av.ph{background-size:cover;background-position:center;color:transparent;width:60px;height:60px;border:2px solid var(--gold)}
+.fees{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.fees div{padding:12px 14px;text-align:center}
+.fees div+div{border-left:1px solid var(--line)}
+.fees span{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em}
+.fees b{font-size:17px;color:var(--navy)} .fees b.ok{color:#1b6b34} .fees b.bad{color:var(--red)}
+.chart{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 12px 10px;margin-top:12px}
+.chart h3{margin:2px 4px 6px;font-size:15px;color:var(--ink);display:flex;align-items:center;gap:10px}
+.badge{font-size:11px;font-weight:bold;border-radius:5px;padding:3px 8px;color:#fff;background:#d6453d;letter-spacing:.03em}
+.badge.ok{background:#2e9d57}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 4px 2px;font-size:11.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend b{color:var(--ink)}
+.go{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);
+  font-size:12.5px;color:var(--navy);font-weight:bold}
+.crumb{background:none;border:0;color:var(--navy);font-weight:bold;font-size:14px;padding:4px 2px;margin-bottom:6px}
+.ring{display:flex;align-items:center;gap:14px}
+.ring svg{width:96px;height:96px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip2{border-radius:10px;padding:5px 10px;font-size:12px;background:var(--tint);color:var(--navy)}
+.chip2 b{font-size:14px}
+.chip2.g{background:#dff3e3;color:#1b6b34} .chip2.r{background:#fde0de;color:var(--red)}
+.advice{margin-top:10px;font-size:13px;border-radius:10px;padding:9px 12px;background:var(--tint);color:var(--navy);line-height:1.4}
+.advice.bad{background:#fde0de;color:var(--red)}
+.tabs{display:flex;gap:8px;margin:12px 0 4px}
+.tabs button{flex:1;border:2px solid var(--line);background:#fff;border-radius:11px;padding:9px;font-weight:bold;font-size:13px;color:var(--muted)}
+.tabs button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.cl{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:13.5px}
+.cl:first-child{border-top:0}
+.cl .n{width:26px;color:var(--muted);font-size:12px}
+.cl .d{flex:1} .cl .d b{display:block;color:var(--ink)} .cl .d span{font-size:12px;color:var(--muted)}
+.cl .s{font-size:11.5px;font-weight:bold;border-radius:8px;padding:3px 9px}
+.cl .s.p{background:#dff3e3;color:#1b6b34} .cl .s.a{background:#fde0de;color:var(--red)}
+.mrow{margin-top:10px}
+.mrow .l{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.mrow .l b{color:var(--ink)}
+.mrow.fin .l span{color:var(--navy);font-weight:bold}

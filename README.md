@@ -28,5 +28,13 @@ The result pages were built from the text you shared, not the page source. If a 
 read a page, tap "Open the website instead" and send the page's HTML so the reader can be matched exactly.
 The generated PDF has no photo, father's name or full branch name, because those are not on the result pages.
 
+## Notifications (Settings > Notifications)
+- **New results published:** pick your branch and semester; checks the public results list every ~30 min.
+- **Attendance below 80%** and **New CIE marks:** checked whenever you open the app, and in the background about
+  every 2 hours (best effort, Android may delay it). The first check only saves a copy, so you are not flooded.
+- **App updates:** notified when a newer version is released.
+- If the background sign-in fails once (wrong date of birth), it stops trying until you change your details.
+- Android 13+ asks for permission the first time. Use "Send a test notification" to check it works.
+
 ## Steps
 See UPDATES.md (one-time setup, first install, releasing updates).
