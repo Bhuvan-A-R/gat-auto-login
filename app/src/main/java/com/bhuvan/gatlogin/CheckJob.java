@@ -45,11 +45,15 @@ public class CheckJob extends JobService {
             return;
         }
         if (js.getPendingJob(JOB_ID) != null) return;
-        js.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(c, CheckJob.class))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(30L * 60 * 1000)
-                .setPersisted(true)
-                .build());
+        try {
+            js.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(c, CheckJob.class))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(30L * 60 * 1000)
+                    .setPersisted(true)
+                    .build());
+        } catch (Throwable ignored) {
+            // scheduling must never crash the app
+        }
     }
 
     @Override
